@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OptiViz — Optimizer Comparison Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+
+<!-- ══ HERO ══════════════════════════════════════════════════════════════ -->
+<header class="hero">
+  <div class="hero-grid-overlay"></div>
+  <div class="hero-content">
+    <div class="badge">Project · Optimization Methods</div>
+    <h1>Opti<span class="accent">Viz</span></h1>
+    <p class="hero-sub">Second-Order vs First-Order Optimization — an interactive benchmark across 5 tasks, 6 algorithms, 300 iterations.</p>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-n">6</span><span class="stat-l">Algorithms</span></div>
+      <div class="stat-div"></div>
+      <div class="stat"><span class="stat-n">5</span><span class="stat-l">Tasks</span></div>
+      <div class="stat-div"></div>
+      <div class="stat"><span class="stat-n">13/13</span><span class="stat-l">Tests Pass</span></div>
+      <div class="stat-div"></div>
+      <div class="stat"><span class="stat-n">100%</span><span class="stat-l">NumPy</span></div>
+    </div>
+    <a href="#dashboard" class="cta-btn">Explore Results ↓</a>
+  </div>
+</header>
+
+<!-- ══ NAV ════════════════════════════════════════════════════════════════ -->
+<nav class="sticky-nav" id="stickyNav">
+  <div class="nav-inner">
+    <span class="nav-logo">OptiViz</span>
+    <div class="nav-links">
+      <a href="#dashboard">Dashboard</a>
+      <a href="#convergence">Convergence</a>
+      <a href="#comparison">Comparison</a>
+      <a href="#algorithms">Algorithms</a>
+      <a href="#live-demo">Live Demo</a>
+      <a href="#live-results">Results</a>
+      <a href="#analysis">Analysis</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ══ DASHBOARD SUMMARY CARDS ════════════════════════════════════════════ -->
+<section id="dashboard" class="section">
+  <div class="section-label">01 — Overview</div>
+  <h2>Performance at a Glance</h2>
+  <p class="section-desc">Each card shows an optimizer's average final loss, iterations, and wall-clock time across all 5 tasks.</p>
+
+  <div class="cards-grid" id="summaryCards"></div>
+</section>
+
+<!-- ══ CONVERGENCE CURVES ═════════════════════════════════════════════════ -->
+<section id="convergence" class="section section-dark">
+  <div class="section-label">02 — Convergence</div>
+  <h2>Loss Curves by Task</h2>
+  <p class="section-desc">Select a task to see how each optimizer's loss evolves over iterations. Log scale reveals the rate of descent.</p>
+
+  <div class="task-pills" id="taskPills"></div>
+  <div class="chart-wrap">
+    <canvas id="convergenceChart"></canvas>
+  </div>
+  <div class="legend-wrap" id="convergenceLegend"></div>
+</section>
+
+<!-- ══ HEAD-TO-HEAD COMPARISON ════════════════════════════════════════════ -->
+<section id="comparison" class="section">
+  <div class="section-label">03 — Comparison</div>
+  <h2>Head-to-Head Metrics</h2>
+  <p class="section-desc">Compare final loss, iterations to convergence, and wall-clock time across tasks and optimizers.</p>
+
+  <div class="tab-row">
+    <button class="tab active" data-metric="final_loss">Final Loss</button>
+    <button class="tab" data-metric="n_iterations">Iterations</button>
+    <button class="tab" data-metric="wall_time_ms">Time (ms)</button>
+    <button class="tab" data-metric="loss_calls">Fn Calls</button>
+  </div>
+  <div class="chart-wrap chart-wrap-bar">
+    <canvas id="barChart"></canvas>
+  </div>
+</section>
+
+<!-- ══ RESULTS TABLE ══════════════════════════════════════════════════════ -->
+<section class="section section-dark">
+  <div class="section-label">04 — Full Results</div>
+  <h2>Complete Results Table</h2>
+  <p class="section-desc">Filter by task or optimizer. Rows marked ✓ indicate convergence within tolerance.</p>
+
+  <div class="table-controls">
+    <select id="filterTask"><option value="">All Tasks</option></select>
+    <select id="filterOpt"><option value="">All Optimizers</option></select>
+  </div>
+  <div class="table-wrap">
+    <table id="resultsTable">
+      <thead>
+        <tr>
+          <th>Optimizer</th>
+          <th>Task</th>
+          <th>Final Loss</th>
+          <th>Iterations</th>
+          <th>Time (ms)</th>
+          <th>Fn Calls</th>
+          <th>Converged</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══ ALGORITHMS EXPLAINER ═══════════════════════════════════════════════ -->
+<section id="algorithms" class="section">
+  <div class="section-label">05 — Methods</div>
+  <h2>Algorithm Deep Dive</h2>
+  <p class="section-desc">Click any card to expand the mathematical description and implementation notes.</p>
+  <div class="algo-grid" id="algoGrid"></div>
+</section>
+
+<!-- ══ RADAR CHART ════════════════════════════════════════════════════════ -->
+<section class="section section-dark">
+  <div class="section-label">06 — Radar</div>
+  <h2>Normalised Performance Radar</h2>
+  <p class="section-desc">Each axis is normalised to [0, 1] relative to the best performer. Larger area = better overall.</p>
+  <div class="radar-wrap">
+    <canvas id="radarChart"></canvas>
+  </div>
+</section>
+
+<!-- ══ FOOTER ═════════════════════════════════════════════════════════════ -->
+<!-- ══ LIVE DEMO ══════════════════════════════════════════════════════════════ -->
+<section id="live-demo" class="section">
+  <div class="section-label">07 — Live Demo</div>
+  <h2>Image Reconstruction Race</h2>
+  <p class="section-desc">Upload any image. All 6 optimizers race in real-time to reconstruct it from a random noise initialisation — watch second-order methods pull ahead on the loss curve.</p>
+
+  <div class="demo-layout">
+
+    <!-- LEFT: upload + controls -->
+    <div class="demo-controls">
+      <div class="upload-zone" id="uploadZone">
+        <div class="upload-icon">⬆</div>
+        <div class="upload-title">Drop image here</div>
+        <div class="upload-sub">or click to browse · PNG / JPG / GIF</div>
+        <input type="file" id="imageInput" accept="image/*" style="display:none">
+      </div>
+
+      <div class="demo-settings">
+        <div class="setting-row">
+          <label>Resolution</label>
+          <select id="demoRes">
+            <option value="32">32×32 (fastest)</option>
+            <option value="48" selected>48×48 (balanced)</option>
+            <option value="64">64×64 (detailed)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label>Iterations</label>
+          <select id="demoIters">
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="200">200</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label>Speed</label>
+          <select id="demoSpeed">
+            <option value="0">Instant</option>
+            <option value="16" selected>Normal</option>
+            <option value="40">Slow</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- image stats block -->
+      <div id="imgStatsBlock" style="display:none;margin-bottom:1rem"></div>
+
+      <button class="run-btn" id="runDemo" disabled>
+        <span id="runBtnText">▶ Upload an Image First</span>
+      </button>
+      <button class="stop-btn" id="stopDemo" style="display:none">■ Stop</button>
+
+      <!-- progress bar -->
+      <div class="progress-wrap" id="progressWrap" style="display:none">
+        <div class="progress-label">
+          <span id="progressOptLabel">Running…</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <!-- live loss scoreboard -->
+      <div class="scoreboard" id="scoreboard" style="display:none">
+        <div class="scoreboard-title">Live Loss Scoreboard</div>
+        <div id="scoreRows"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: canvases -->
+    <div class="demo-canvases">
+      <div class="canvas-row">
+        <div class="canvas-block">
+          <div class="canvas-label">Target</div>
+          <canvas id="targetCanvas" width="192" height="192"></canvas>
+        </div>
+        <div class="canvas-block">
+          <div class="canvas-label">SGD</div>
+          <canvas id="canvas-SGD" width="192" height="192"></canvas>
+          <div class="canvas-loss" id="loss-SGD">—</div>
+        </div>
+        <div class="canvas-block">
+          <div class="canvas-label">SGD+Mom</div>
+          <canvas id="canvas-SGD+Momentum" width="192" height="192"></canvas>
+          <div class="canvas-loss" id="loss-SGD+Momentum">—</div>
+        </div>
+      </div>
+      <div class="canvas-row">
+        <div class="canvas-block">
+          <div class="canvas-label">RMSProp</div>
+          <canvas id="canvas-RMSProp" width="192" height="192"></canvas>
+          <div class="canvas-loss" id="loss-RMSProp">—</div>
+        </div>
+        <div class="canvas-block">
+          <div class="canvas-label">Adam</div>
+          <canvas id="canvas-Adam" width="192" height="192"></canvas>
+          <div class="canvas-loss" id="loss-Adam">—</div>
+        </div>
+        <div class="canvas-block">
+          <div class="canvas-label">L-BFGS</div>
+          <canvas id="canvas-L-BFGS" width="192" height="192"></canvas>
+          <div class="canvas-loss" id="loss-L-BFGS">—</div>
+        </div>
+      </div>
+      <div class="canvas-row canvas-row-center">
+        <div class="canvas-block">
+          <div class="canvas-label">Newton-CG</div>
+          <canvas id="canvas-Newton-CG" width="192" height="192"></canvas>
+          <div class="canvas-loss" id="loss-Newton-CG">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live loss chart -->
+  <div class="demo-chart-wrap">
+    <div class="demo-chart-title">Loss vs Iteration (all optimizers)</div>
+    <div class="chart-wrap" style="height:300px;margin-top:0">
+      <canvas id="demoLossChart"></canvas>
+    </div>
+    <div class="legend-wrap" id="demoLegend"></div>
+  </div>
+
+</section>
+
+<!-- ══ ANALYSIS PANEL (injected by demo.js after run) ════════════════════ -->
+<section id="analysis" class="section">
+  <div id="analysisPanel" style="display:none;max-width:1100px;margin:0 auto"></div>
+</section>
+
+<!-- ══ LIVE RESULTS (injected by main.py) ════════════════════════════════ -->
+<section id="live-results" class="section section-dark">
+  <!-- content built by buildLivePlots() in app.js -->
+  <div class="section-label">08 — Live Results</div>
+  <h2>Generated Plot Images</h2>
+  <div class="plots-placeholder">
+    <div class="placeholder-icon">⚙</div>
+    <div class="placeholder-title">Run <code>python main.py</code> first</div>
+    <div class="placeholder-sub">The benchmark generates 6 charts and embeds them here automatically. Then this page opens automatically in your browser.</div>
+  </div>
+</section>
+
+<!-- ══ LIVE SUMMARY TABLE ════════════════════════════════════════════════ -->
+<section class="section">
+  <div class="section-label">09 — Live Data</div>
+  <h2>Full Results from Your Run</h2>
+  <p class="section-desc">Generated live by <code>python main.py</code> — reflects your actual machine timings.</p>
+  <div class="table-wrap" id="liveSummaryTable">
+    <p style="color:var(--muted);font-family:var(--font-mono);font-size:0.8rem;padding:1.5rem">Run python main.py to populate this table.</p>
+  </div>
+</section>
+
+<!-- ══ IMAGE QUALITY METRICS EXPLAINER ════════════════════════════════════ -->
+<section class="section section-dark" id="metrics-guide">
+  <div class="section-label">10 — Metrics Guide</div>
+  <h2>How We Measure Reconstruction Quality</h2>
+  <p class="section-desc">Three complementary metrics used to evaluate each optimizer's image output — understanding all three is essential since MSE alone can be misleading.</p>
+  <div class="metrics-explainer-grid">
+    <div class="metric-exp-card">
+      <div class="metric-exp-icon" style="color:#3498db">MSE</div>
+      <div class="metric-exp-name">Mean Squared Error</div>
+      <div class="metric-exp-formula">MSE = (1/N) · Σ (p_i − t_i)²</div>
+      <div class="metric-exp-desc">The direct objective all optimizers minimize. Sensitive to outlier pixels. Lower is better. Does not correlate perfectly with perceived image quality — two images can have the same MSE but look very different.</div>
+      <div class="metric-exp-range">Range: 0 → ∞ · Lower ↓ is better</div>
+    </div>
+    <div class="metric-exp-card">
+      <div class="metric-exp-icon" style="color:#2ecc71">PSNR</div>
+      <div class="metric-exp-name">Peak Signal-to-Noise Ratio</div>
+      <div class="metric-exp-formula">PSNR = 10 · log₁₀(255² / MSE)</div>
+      <div class="metric-exp-desc">A logarithmic transformation of MSE that maps to decibels (dB). More intuitive than raw MSE. A 3 dB improvement is roughly twice as good in signal terms. Above 40 dB is typically indistinguishable by eye.</div>
+      <div class="metric-exp-range">Range: 0–100 dB · Higher ↑ is better</div>
+    </div>
+    <div class="metric-exp-card">
+      <div class="metric-exp-icon" style="color:#a855f7">SSIM</div>
+      <div class="metric-exp-name">Structural Similarity Index</div>
+      <div class="metric-exp-formula">SSIM = (2μ_xμ_y + C₁)(2σ_xy + C₂) / [(μ_x² + μ_y² + C₁)(σ_x² + σ_y² + C₂)]</div>
+      <div class="metric-exp-desc">Measures perceptual similarity by comparing luminance, contrast, and structure between images. SSIM = 1 means perfect structural match. An optimizer with lower MSE but lower SSIM may produce blurrier or washed-out reconstructions.</div>
+      <div class="metric-exp-range">Range: −1 to 1 · Higher ↑ is better</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ OPTIMIZER QUICK-PICK GUIDE ═════════════════════════════════════════ -->
+<section class="section" id="choose-guide">
+  <div class="section-label">11 — When to Use What</div>
+  <h2>Optimizer Selection Guide</h2>
+  <p class="section-desc">Practical rules for choosing an optimizer based on problem type, compute budget, and target quality.</p>
+  <div class="guide-grid">
+    <div class="guide-row">
+      <div class="guide-scenario">Smooth, convex problem (regression)</div>
+      <div class="guide-pick" style="color:#3498db">L-BFGS</div>
+      <div class="guide-reason">Exploits quadratic structure — converges in O(10–50) steps vs O(100–300) for first-order</div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-scenario">Non-convex / noisy objective (deep nets)</div>
+      <div class="guide-pick" style="color:#2ecc71">Adam</div>
+      <div class="guide-reason">Robust adaptive moments handle noisy gradients; default hyperparameters rarely need tuning</div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-scenario">Memory constrained, large parameters</div>
+      <div class="guide-pick" style="color:#f39c12">SGD+Momentum</div>
+      <div class="guide-reason">O(d) memory only; with good LR schedule often matches Adam on vision tasks</div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-scenario">Small image, want highest fidelity</div>
+      <div class="guide-pick" style="color:#a855f7">Newton-CG</div>
+      <div class="guide-reason">Solves Newton system exactly via CG — most accurate on small problems where Hessian is affordable</div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-scenario">RNN / sequence model training</div>
+      <div class="guide-pick" style="color:#f1c40f">RMSProp</div>
+      <div class="guide-reason">Per-parameter adaptive LR handles non-stationary gradients in recurrent architectures well</div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-scenario">Teaching / baseline comparison</div>
+      <div class="guide-pick" style="color:#e74c3c">SGD</div>
+      <div class="guide-reason">Simplest update rule — ideal reference point for measuring the benefit of each optimization technique</div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span class="footer-logo">OptiViz</span>
+    <span class="footer-note">Pure NumPy · L-BFGS · Newton-CG · SGD · Adam · RMSProp · SGD+Momentum</span>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>
